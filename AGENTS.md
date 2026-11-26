@@ -19,15 +19,24 @@ Working and feature-complete for a first version.
 (gauge ticks, hour marks) and the wrist-raise seconds tick were removed - the
 owner did not find the ring useful and wanted the space - and everything was
 re-laid out to fill the screen: the clock went from 4x to 5x (40 x 70
-numerals, 188 px wide), and the date is now the bold label cut drawn at 2x
-(the owner tried the regular cut at 2x and preferred the bold one). In 12 h
-mode AM/PM sits centred above the date, in the same lettering, because the
-widest date ("WED 30 SEP", 130 px) only just fits its row. The `RingMode`,
+numerals, 188 px wide), and the date is now the bold label cut drawn 2x
+wide and 12 px tall (the owner tried the regular cut at 2x and preferred the
+bold one, then asked for more room above the top labels and for the date to
+sit higher: rows 2 and 4 of each glyph are drawn 1 px tall instead of 2, the
+space between day, date and month is 3 px, and the date sits at y=21, 9 px
+above the labels). There is no AM/PM in 12 h mode: the widest date ("WED 30
+SEP", 120 px) only just fits its row, so it cannot go after the date, and the owner disliked it centred
+above the date (tried, removed). Don't re-add it unless asked. The `RingMode`,
 `ShowSeconds` and `ColorRing` settings are gone; themes have eight parts.
 Re-verified in the simulator: both numeral styles, 12 h and 24 h, widest
 values, all three bottom-bar modes, low battery, every icon, the on-watch
-menu (incl. a custom colour). Memory 36.2 KB. Nearest pixels to the round
-edge: the rule ends (2 px) and the date/time corners (2.5-3 px).
+menu (incl. a custom colour). Memory 36.2 KB. The owner then asked for
+4 px between the time and each rule; with full-width rules the lower one
+would hit the edge, so the rules stop 2 px short of the time at each end
+and the lower half moved down into the space below the trace (chosen over
+taking the room from the date gap). Nearest pixels to the round edge: the
+lower rule's ends (2.3 px) and the date/time corners (2.5 px). Text in the
+bitmap fonts is drawn 1 px below the y it is given; the layout allows for it.
 **`dist/` still holds the old ring layout** - see Building.
 
 Verified in Garmin's simulator before that change (SDK 9.3.0, device `fr55`, CIQ 3.4.2):
@@ -128,7 +137,7 @@ From the SDK's `fr55/compiler.json`:
   from seven strokes with rounded outer corners. Both must keep the same
   footprint (time 40 x 70 with a 6 px gap and a 10 px colon, data 8 x 14 with
   a 2 px gap) because the layout is shared. Labels are a hand-drawn 5x7
-  alphabet; the date and AM/PM use a one-pixel-bolder cut of it drawn at 2x
+  alphabet; the date uses a one-pixel-bolder cut of it, 2x wide and 12 px tall
   (`apogee_date`, only the characters a date needs).
 - Six fields in two rows of three. The outer columns are hemmed in by the
   round edge: labels there must be **5 characters or fewer** and values no

@@ -20,12 +20,11 @@ The numerals come in two styles you can switch between on the watch: **VHS**
 ## What's on the face
 
 ```
-              PM                AM or PM, only when the watch is set to 12 h
           MON 16 NOV            date, in large bold letters
       STEPS |  KM  | KCAL
        8421 | 6.47 | 1840       three data fields
    [--------------------------]
-            13:37               time (follows the watch's 12/24 h setting)
+            13:37               time (follows the watch's 12/24 h setting; no AM/PM)
    [--------------------------]
         17° |  62  | 76%        three more data fields
        TEMP | BPM  | BATT

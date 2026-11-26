@@ -15,13 +15,13 @@ There are two numeral styles, switchable in the face's settings:
              space-age display type.
 
 Labels use a hand-drawn 5x7 pixel alphabet; the date uses a cut of it one
-pixel bolder, blown up 2x.
+pixel bolder, blown up 2x across and 12 px tall.
 
 Outputs (in resources/fonts):
     apogee_time_vhs / apogee_data_vhs          VHS numerals, large and small
     apogee_time_square / apogee_data_square    squared numerals, large and small
     apogee_label                               small caps, digits, punctuation, icons
-    apogee_date                                that alphabet one pixel bolder, at 2x (date, AM/PM)
+    apogee_date                                that alphabet one pixel bolder, 2x wide, 12 px tall (date)
 
 Usage:  python3 tools/make_fonts.py            (needs Pillow: pip install pillow)
 """
@@ -55,10 +55,17 @@ TIME_GAP = 6
 DATA_GAP = 2
 
 # Date line: the label alphabet made one pixel bolder, then every pixel drawn
-# DATE_SCALE x DATE_SCALE.  Only the characters a date (or AM/PM) can contain
-# are included, to keep it small.
+# DATE_SCALE wide and DATE_ROWS[row] tall.  Rows 2 and 4 (either side of the
+# middle bar) are one pixel instead of two, making the date 12 px tall rather
+# than 14, for more room above the top data labels; the top, middle and
+# bottom strokes keep their full weight.  Only the characters a date can
+# contain are included, to keep it small.
 DATE_SCALE = 2
+DATE_ROWS = [2, 2, 1, 2, 1, 2, 2]
 DATE_GAP = 2
+# The space between day, date and month, in pixels.  Narrower than the
+# alphabet's own space so the line fits higher up the round screen.
+DATE_SPACE = 3
 DATE_CHARS = "SUNMONTUEWEDTHUFRISATJANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC0123456789 "
 
 
@@ -375,10 +382,15 @@ VHS = {
 
 def scale(g, n):
     """Blow a glyph up n times, keeping every cell a hard-edged block."""
+    return stretch(g, n, [n] * len(g))
+
+
+def stretch(g, n, rows):
+    """Blow a glyph up n times across, and each row to its own height."""
     out = []
-    for row in g:
+    for row, h in zip(g, rows):
         wide = [v for v in row for _ in range(n)]
-        out.extend([list(wide) for _ in range(n)])
+        out.extend([list(wide) for _ in range(h)])
     return out
 
 
@@ -620,11 +632,12 @@ def build():
         label_glyphs.append((c, from_art(art)))
     fonts["apogee_label"] = write_font("apogee_label", label_glyphs, 1, 7)
 
-    # A heavier cut of the same alphabet at 2x for the date line, so it reads
-    # at a glance.
+    # A heavier cut of the same alphabet, enlarged for the date line so it
+    # reads at a glance.
     wanted = set(DATE_CHARS)
-    date_glyphs = [(c, scale(embolden(g), DATE_SCALE)) for c, g in label_glyphs if c in wanted]
-    fonts["apogee_date"] = write_font("apogee_date", date_glyphs, DATE_GAP, 7 * DATE_SCALE)
+    date_glyphs = [(c, stretch(embolden(g), DATE_SCALE, DATE_ROWS)) for c, g in label_glyphs if c in wanted and c != " "]
+    date_glyphs.append((" ", blank(DATE_SPACE, sum(DATE_ROWS))))
+    fonts["apogee_date"] = write_font("apogee_date", date_glyphs, DATE_GAP, sum(DATE_ROWS))
     return fonts
 
 

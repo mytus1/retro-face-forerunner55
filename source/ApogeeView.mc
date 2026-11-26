@@ -10,8 +10,7 @@ import Toybox.Weather;
 // -------------------------------------------------------------------------
 // Layout, in pixels, for the Forerunner 55's 208 x 208 round screen.
 //
-//                PM                  AM/PM, 12 h mode only
-//            MON 16 NOV              date (bold lettering at 2x)
+//            MON 16 NOV              date (bold lettering, 2x wide, 12 px tall)
 //        STEPS |  KM  | KCAL         labels
 //         8421 | 6.47 | 1840         values
 //     [--------------------------]
@@ -21,37 +20,40 @@ import Toybox.Weather;
 //         TEMP | BPM  | BATT         labels
 //            _/\__/\_.               bottom bar: heart-rate trace, status icons or a gauge
 //
-// Nudge the numbers here to move things around.  Everything is sized to fill
-// the round screen, with almost no slack:
-//  - the time and its rules are 188 px wide; their corners clear the edge by
-//    2-3 px;
-//  - the widest date ("WED 30 SEP", 130 px) clears the edge by about 3 px,
-//    which is why AM/PM goes above it rather than after it;
+// Nudge the numbers here to move things around.  Text in these bitmap fonts
+// is drawn 1 px below the y it is given (measured in the simulator), so the
+// gaps quoted here are between what is actually drawn.  Everything is sized
+// to fill the round screen, with almost no slack:
+//  - the time is 188 px wide, with 4 px of space above and below it to the
+//    rules; the rules stop 2 px short of the time's edges at each end, which
+//    is what lets the lower one sit that low.  The corners of the time and
+//    the rules clear the edge by 2-3 px;
+//  - the widest date ("WED 30 SEP", 120 px) clears the edge by about 2 px,
+//    so there is no room for AM/PM: 12 h mode shows none;
 //  - the outer data columns have room for a five-letter label and a value
 //    four numerals wide, and not a pixel more.
 // -------------------------------------------------------------------------
 const SCREEN_MID = 104;          // x that centred text is drawn at
 
-const DATE_Y = 25;               // top of the date line (14 tall)
-const AMPM_Y = 8;                // top of AM/PM, centred above the date (12 h mode)
+const DATE_Y = 21;               // top of the date line (12 tall; 9 px clear of the labels)
 
 const TOP_LABEL_Y = 42;          // top row: label above value
 const TOP_VALUE_Y = 52;
-const BOTTOM_VALUE_Y = 148;      // bottom row: value above label
-const BOTTOM_LABEL_Y = 165;
+const BOTTOM_VALUE_Y = 152;      // bottom row: value above label
+const BOTTOM_LABEL_Y = 169;
 const LABEL_HEIGHT = 7;
 const SIDE_LEFT_X = 51;          // centres of the two outer columns
 const SIDE_RIGHT_X = 158;
 const DIVIDER_LEFT_X = 76;       // the short vertical rules between columns
 const DIVIDER_RIGHT_X = 131;
 
-const LINE_TOP_Y = 69;           // the two horizontal rules, as wide as the time
-const LINE_BOTTOM_Y = 144;
-const LINE_LEFT_X = 10;
-const LINE_WIDTH = 188;
+const LINE_TOP_Y = 69;           // the two horizontal rules, 2 px in from the time at each end
+const LINE_BOTTOM_Y = 148;
+const LINE_LEFT_X = 12;
+const LINE_WIDTH = 184;
 const BRACKET = 3;               // length of the turned-in ends of the rules
 
-const TIME_Y = 72;               // top of the big numerals (they are 70 tall)
+const TIME_Y = 73;               // top of the big numerals (they are 70 tall)
 const TIME_DIGIT_STEP = 46;      // numeral width (40) + gap, as set by the font
 const TIME_DIGIT_GAP = 6;        // that gap (TIME_GAP in tools/make_fonts.py)
 const TIME_COLON_PAD = 3;        // space either side of the colon, tighter than between numerals
@@ -59,7 +61,7 @@ const TIME_HEIGHT = 70;
 const TIME_COLON_W = 10;         // the colon's own width, kept clear of scanlines
 const SCANLINE_STEP = 5;         // every 5th pixel row of the time is left dark
 
-const BAR_Y = 185;               // bottom bar: 10 segments
+const BAR_Y = 189;               // bottom bar: 10 segments
 const BAR_X = 80;
 const BAR_SEGMENT_W = 3;
 const BAR_SEGMENT_H = 6;
@@ -69,7 +71,7 @@ const ICON_LEFT_X = 64;          // status icons either side of the bar or trace
 const ICON_RIGHT_X = 135;
 
 const TRACE_X = 77;              // bottom bar as a heart-rate trace
-const TRACE_Y = 178;
+const TRACE_Y = 182;
 const TRACE_W = 54;              // one column per 5 minutes: 4.5 hours
 const TRACE_H = 12;
 
@@ -119,7 +121,6 @@ class ApogeeView extends WatchUi.WatchFace {
     private var _weatherTime as Number = 0;        // when weather was last read; 0 = never
     private var _texts as Array<Array<String> >;   // label and value of each field
     private var _dateText as String = "";          // e.g. "MON 16 NOV"
-    private var _ampm as String = "";              // "AM" or "PM" in 12 h mode, else ""
     private var _barLevel as Float = 0.0;          // bar gauge, 0.0-1.0
 
     // Heart-rate trace: running totals (updated with just the new readings
@@ -279,7 +280,6 @@ class ApogeeView extends WatchUi.WatchFace {
         var text = (DAY_NAMES.substring(d, d + 3) as String) + " " + today.day.format("%02d") + " "
             + (MONTH_NAMES.substring(m, m + 3) as String);
         _dateText = text;
-        _ampm = _snap.settings.is24Hour ? "" : ((clock.hour < 12) ? "AM" : "PM");
 
         _barLevel = (_barMode <= Data.GAUGE_ACTIVE) ? Data.gauge(_barMode, _snap) : 0.0;
 
@@ -313,14 +313,11 @@ class ApogeeView extends WatchUi.WatchFace {
     // Date
     // ---------------------------------------------------------------------
 
-    //! The date in large bold letters.  In 12 h mode AM or PM sits above it
-    //! in the same lettering: there is no room for it on the date line.
+    //! The date in large bold letters.  There is no AM/PM in 12 h mode: it
+    //! does not fit on the date line, and the owner disliked it anywhere else.
     private function drawDate(dc as Dc) as Void {
         dc.setColor(_colors[Config.PART_DATE], Graphics.COLOR_TRANSPARENT);
         dc.drawText(SCREEN_MID, DATE_Y, _fontDate, _dateText, Graphics.TEXT_JUSTIFY_CENTER);
-        if (_ampm.length() > 0) {
-            dc.drawText(SCREEN_MID, AMPM_Y, _fontDate, _ampm, Graphics.TEXT_JUSTIFY_CENTER);
-        }
     }
 
     // ---------------------------------------------------------------------
