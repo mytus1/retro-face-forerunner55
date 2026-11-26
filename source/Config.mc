@@ -31,7 +31,6 @@ module Config {
         PART_VALUES,
         PART_LABELS,
         PART_LINES,
-        PART_RING,
         PART_ACCENT,
         PART_COUNT
     }
@@ -45,34 +44,33 @@ module Config {
         "ColorValues",
         "ColorLabels",
         "ColorLines",
-        "ColorRing",
         "ColorAccent"
     ] as Array<String>;
 
     // ---------------------------------------------------------------------
     // Built-in themes.  One row per theme, one letter (see above) per part:
     //
-    //   background, hours, minutes, date, values, labels, lines, ring, accent
+    //   background, hours, minutes, date, values, labels, lines, accent
     //
-    // e.g. "KWWYWYYWY" is a black background, white hours and minutes, a
+    // e.g. "KWWYWYYY" is a black background, white hours and minutes, a
     // yellow date, and so on.
     //
-    // Row 0 is a placeholder for "Custom", which reads the nine Color*
+    // Row 0 is a placeholder for "Custom", which reads the eight Color*
     // properties instead.  To add a theme: add a row here, then add its name
     // to strings.xml, settings.xml and themeNames() in Settings.mc.
     // ---------------------------------------------------------------------
     const THEMES = [
-        "KWWYWYYWY", // 0 Custom (placeholder, also the fallback)
-        "KWWYWYYWY", // 1 Amber
-        "KWWCWCCWC", // 2 Ice
-        "KGGGGGGGW", // 3 Phosphor
-        "KWWRWRRWR", // 4 Redline
-        "KMCYWMCCY", // 5 Synthwave
-        "KWWWWWWWW", // 6 Mono
-        "WKKRKRKKR", // 7 Daylight
-        "BWWYWCCWY", // 8 Blueprint
-        "KYYWWYYYW", // 9 Sodium
-        "WKKKKKKKK"  // 10 Inverted mono
+        "KWWYWYYY",  // 0 Custom (placeholder, also the fallback)
+        "KWWYWYYY",  // 1 Amber
+        "KWWCWCCC",  // 2 Ice
+        "KGGGGGGW",  // 3 Phosphor
+        "KWWRWRRR",  // 4 Redline
+        "KMCYWMCY",  // 5 Synthwave
+        "KWWWWWWW",  // 6 Mono
+        "WKKRKRKR",  // 7 Daylight
+        "BWWYWCCY",  // 8 Blueprint
+        "KYYWWYYW",  // 9 Sodium
+        "WKKKKKKK"   // 10 Inverted mono
     ] as Array<String>;
 
     //! Set whenever a setting is stored from the on-watch menu, so the face
@@ -158,7 +156,7 @@ module Config {
         return (index >= 0 && index < PALETTE.size()) ? index : W;
     }
 
-    //! The nine colours to draw with, as RGB values, indexed by PART_*.
+    //! The eight colours to draw with, as RGB values, indexed by PART_*.
     function colors() as Array<Number> {
         var t = theme();
         var out = new [PART_COUNT] as Array<Number>;

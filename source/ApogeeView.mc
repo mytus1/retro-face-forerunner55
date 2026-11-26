@@ -1,7 +1,6 @@
 import Toybox.ActivityMonitor;
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -11,51 +10,56 @@ import Toybox.Weather;
 // -------------------------------------------------------------------------
 // Layout, in pixels, for the Forerunner 55's 208 x 208 round screen.
 //
-//             . ' | ' .              outer ring: hour marks; lit ticks are a gauge
-//            MON 16 NOV              date
+//                PM                  AM/PM, 12 h mode only
+//            MON 16 NOV              date (bold lettering at 2x)
 //        STEPS |  KM  | KCAL         labels
 //         8421 | 6.47 | 1840         values
-//       [----------------------]
-//              13:37                 time
-//       [----------------------]
+//     [--------------------------]
+//             13:37                  time
+//     [--------------------------]
 //          17° |  62  | 76%          values
 //         TEMP | BPM  | BATT         labels
 //            _/\__/\_.               bottom bar: heart-rate trace, status icons or a gauge
 //
-// Nudge the numbers here to move things around.  The outer columns are hemmed
-// in by the round edge: they have room for a five-letter label and a value
-// four numerals wide, and not a pixel more.
+// Nudge the numbers here to move things around.  Everything is sized to fill
+// the round screen, with almost no slack:
+//  - the time and its rules are 188 px wide; their corners clear the edge by
+//    2-3 px;
+//  - the widest date ("WED 30 SEP", 130 px) clears the edge by about 3 px,
+//    which is why AM/PM goes above it rather than after it;
+//  - the outer data columns have room for a five-letter label and a value
+//    four numerals wide, and not a pixel more.
 // -------------------------------------------------------------------------
 const SCREEN_MID = 104;          // x that centred text is drawn at
-const RING_MID = 103.5;          // true centre of a 208 px wide circle
 
-const DATE_Y = 18;               // top of the date line
+const DATE_Y = 25;               // top of the date line (14 tall)
+const AMPM_Y = 8;                // top of AM/PM, centred above the date (12 h mode)
 
-const TOP_LABEL_Y = 38;          // top row: label above value
-const TOP_VALUE_Y = 49;
-const BOTTOM_VALUE_Y = 145;      // bottom row: value above label
-const BOTTOM_LABEL_Y = 163;
+const TOP_LABEL_Y = 42;          // top row: label above value
+const TOP_VALUE_Y = 52;
+const BOTTOM_VALUE_Y = 148;      // bottom row: value above label
+const BOTTOM_LABEL_Y = 165;
 const LABEL_HEIGHT = 7;
 const SIDE_LEFT_X = 51;          // centres of the two outer columns
 const SIDE_RIGHT_X = 158;
 const DIVIDER_LEFT_X = 76;       // the short vertical rules between columns
 const DIVIDER_RIGHT_X = 131;
 
-const LINE_TOP_Y = 68;           // the two horizontal rules
-const LINE_BOTTOM_Y = 139;
-const LINE_LEFT_X = 24;
-const LINE_WIDTH = 160;
-const BRACKET = 4;               // length of the turned-in ends of the rules
+const LINE_TOP_Y = 69;           // the two horizontal rules, as wide as the time
+const LINE_BOTTOM_Y = 144;
+const LINE_LEFT_X = 10;
+const LINE_WIDTH = 188;
+const BRACKET = 3;               // length of the turned-in ends of the rules
 
-const TIME_Y = 76;               // top of the big numerals (they are 56 tall)
-const TIME_DIGIT_STEP = 38;      // numeral width (32) + gap (6)
-const TIME_COLON_STEP = 14;      // colon width (8) + gap (6)
-const TIME_GAP = 6;
-const TIME_HEIGHT = 56;
-const TIME_COLON_W = 8;          // the colon's own width, kept clear of scanlines
-const SCANLINE_STEP = 4;         // every 4th pixel row of the time is left dark
+const TIME_Y = 72;               // top of the big numerals (they are 70 tall)
+const TIME_DIGIT_STEP = 46;      // numeral width (40) + gap, as set by the font
+const TIME_DIGIT_GAP = 6;        // that gap (TIME_GAP in tools/make_fonts.py)
+const TIME_COLON_PAD = 3;        // space either side of the colon, tighter than between numerals
+const TIME_HEIGHT = 70;
+const TIME_COLON_W = 10;         // the colon's own width, kept clear of scanlines
+const SCANLINE_STEP = 5;         // every 5th pixel row of the time is left dark
 
-const BAR_Y = 184;               // bottom bar: 10 segments
+const BAR_Y = 185;               // bottom bar: 10 segments
 const BAR_X = 80;
 const BAR_SEGMENT_W = 3;
 const BAR_SEGMENT_H = 6;
@@ -65,15 +69,9 @@ const ICON_LEFT_X = 64;          // status icons either side of the bar or trace
 const ICON_RIGHT_X = 135;
 
 const TRACE_X = 77;              // bottom bar as a heart-rate trace
-const TRACE_Y = 177;
+const TRACE_Y = 178;
 const TRACE_W = 54;              // one column per 5 minutes: 4.5 hours
 const TRACE_H = 12;
-
-// Ring geometry: radii of the three kinds of tick.
-const RING_OUTER = 102.5;
-const RING_LIT_INNER = 96.0;     // lit (gauge) ticks
-const RING_HOUR_INNER = 99.0;    // unlit hour marks
-const RING_SECOND_INNER = 95.0;  // the seconds tick
 
 // Day and month abbreviations, three letters each, back to back.
 const DAY_NAMES = "SUNMONTUEWEDTHUFRISAT";
@@ -94,9 +92,9 @@ enum {
 //! Battery: the watch redraws once a minute, and every second for about ten
 //! seconds after you raise your wrist.  Anything that does not need to change
 //! every second - reading activity data, formatting the fields and the date,
-//! working out the gauges - is done in refresh(), once a minute and once per
-//! wrist raise.  Only the clock, the seconds tick, the blinking colon and the
-//! heart rate are updated every second.  The heart-rate trace is only
+//! working out the gauge - is done in refresh(), once a minute and once per
+//! wrist raise.  Only the clock, the blinking colon and the heart rate are
+//! updated every second.  The heart-rate trace is only
 //! recalculated every five minutes.
 class ApogeeView extends WatchUi.WatchFace {
 
@@ -105,19 +103,11 @@ class ApogeeView extends WatchUi.WatchFace {
     private var _fontLabel as WatchUi.FontResource;
     private var _fontDate as WatchUi.FontResource;
 
-    // End points (x1, y1, x2, y2) of every tick on the ring, worked out once
-    // so drawing the ring involves no maths.
-    private var _ringLit as ByteArray;       // 60 positions
-    private var _ringHour as ByteArray;      // 12 positions
-    private var _ringSecond as ByteArray;    // 60 positions
-
     // Settings, read when they change.
     private var _style as Number;
     private var _colors as Array<Number>;
     private var _fields as Array<Number>;
-    private var _ringMode as Number = Data.GAUGE_STEPS;
     private var _barMode as Number = Data.BAR_HEART_TRACE;
-    private var _showSeconds as Boolean = true;
     private var _scanlines as Boolean = false;
     private var _needsWeather as Boolean = false;
     private var _hasHeartField as Boolean = false;
@@ -128,8 +118,8 @@ class ApogeeView extends WatchUi.WatchFace {
     private var _dataMinute as Number = -1;        // minute of the last refresh
     private var _weatherTime as Number = 0;        // when weather was last read; 0 = never
     private var _texts as Array<Array<String> >;   // label and value of each field
-    private var _dateText as String = "";
-    private var _litTicks as Number = 0;           // ring gauge, in ticks (0-60)
+    private var _dateText as String = "";          // e.g. "MON 16 NOV"
+    private var _ampm as String = "";              // "AM" or "PM" in 12 h mode, else ""
     private var _barLevel as Float = 0.0;          // bar gauge, 0.0-1.0
 
     // Heart-rate trace: running totals (updated with just the new readings
@@ -140,7 +130,7 @@ class ApogeeView extends WatchUi.WatchFace {
 
     // True for the few seconds after you raise your wrist, when the watch
     // redraws every second.  Starts false so a face that happens to start in
-    // low-power mode never shows a frozen seconds tick or a missing colon.
+    // low-power mode never shows a missing colon for a minute.
     private var _awake as Boolean = false;
 
     function initialize() {
@@ -150,36 +140,13 @@ class ApogeeView extends WatchUi.WatchFace {
         _fontTime = loadTimeFont(_style);
         _fontData = loadDataFont(_style);
         _fontLabel = WatchUi.loadResource(Rez.Fonts.FontLabel) as WatchUi.FontResource;
-        _fontDate = WatchUi.loadResource(Rez.Fonts.FontLabelBold) as WatchUi.FontResource;
-
-        _ringLit = new [240]b;
-        _ringHour = new [48]b;
-        _ringSecond = new [240]b;
-        for (var i = 0; i < 60; i++) {
-            var angle = Math.toRadians(i * 6 - 90);
-            var c = Math.cos(angle).toFloat();
-            var s = Math.sin(angle).toFloat();
-            storeTick(_ringLit, i, c, s, RING_LIT_INNER);
-            storeTick(_ringSecond, i, c, s, RING_SECOND_INNER);
-            if (i % 5 == 0) {
-                storeTick(_ringHour, i / 5, c, s, RING_HOUR_INNER);
-            }
-        }
+        _fontDate = WatchUi.loadResource(Rez.Fonts.FontDate) as WatchUi.FontResource;
 
         _colors = Config.colors();
         _fields = [0, 0, 0, 0, 0, 0] as Array<Number>;
         _texts = [["", ""], ["", ""], ["", ""], ["", ""], ["", ""], ["", ""]] as Array<Array<String> >;
         _snap = new Data.Snapshot();
         loadSettings();
-    }
-
-    //! Work out one tick's end points and store them at slot `index`.
-    private function storeTick(table as ByteArray, index as Number, c as Float, s as Float, inner as Float) as Void {
-        var k = index * 4;
-        table[k] = (RING_MID + inner * c + 0.5).toNumber();
-        table[k + 1] = (RING_MID + inner * s + 0.5).toNumber();
-        table[k + 2] = (RING_MID + RING_OUTER * c + 0.5).toNumber();
-        table[k + 3] = (RING_MID + RING_OUTER * s + 0.5).toNumber();
     }
 
     private function loadTimeFont(style as Number) as WatchUi.FontResource {
@@ -209,9 +176,7 @@ class ApogeeView extends WatchUi.WatchFace {
             Config.getNumber("FieldBottomCenter", Data.FIELD_HEART),
             Config.getNumber("FieldBottomRight", Data.FIELD_BATTERY)
         ] as Array<Number>;
-        _ringMode = Config.getNumber("RingMode", Data.GAUGE_STEPS);
         _barMode = Config.getNumber("BarMode", Data.BAR_HEART_TRACE);
-        _showSeconds = Config.getBool("ShowSeconds", true);
         _scanlines = Config.getBool("Scanlines", false);
 
         var needsWeather = false;
@@ -267,9 +232,7 @@ class ApogeeView extends WatchUi.WatchFace {
         dc.setColor(_colors[Config.PART_BACKGROUND], _colors[Config.PART_BACKGROUND]);
         dc.clear();
 
-        drawRing(dc, (_awake && _showSeconds) ? clock.sec : -1);
-        dc.setColor(_colors[Config.PART_DATE], Graphics.COLOR_TRANSPARENT);
-        dc.drawText(SCREEN_MID, DATE_Y, _fontDate, _dateText, Graphics.TEXT_JUSTIFY_CENTER);
+        drawDate(dc);
         drawFrame(dc);
         drawRow(dc, 0, TOP_LABEL_Y, TOP_VALUE_Y);
         drawRow(dc, 3, BOTTOM_LABEL_Y, BOTTOM_VALUE_Y);
@@ -315,12 +278,9 @@ class ApogeeView extends WatchUi.WatchFace {
         var m = ((today.month as Number) - 1) * 3;
         var text = (DAY_NAMES.substring(d, d + 3) as String) + " " + today.day.format("%02d") + " "
             + (MONTH_NAMES.substring(m, m + 3) as String);
-        if (!_snap.settings.is24Hour) {
-            text += (clock.hour < 12) ? " AM" : " PM";
-        }
         _dateText = text;
+        _ampm = _snap.settings.is24Hour ? "" : ((clock.hour < 12) ? "AM" : "PM");
 
-        _litTicks = (Data.gauge(_ringMode, _snap) * 60 + 0.5).toNumber();
         _barLevel = (_barMode <= Data.GAUGE_ACTIVE) ? Data.gauge(_barMode, _snap) : 0.0;
 
         if (_barMode == Data.BAR_HEART_TRACE) {
@@ -350,36 +310,17 @@ class ApogeeView extends WatchUi.WatchFace {
     }
 
     // ---------------------------------------------------------------------
-    // Outer ring
+    // Date
     // ---------------------------------------------------------------------
 
-    //! Lit ticks (long, accent colour) show the ring gauge; past them only
-    //! the twelve hour marks are drawn.
-    //! second: 0-59 to show the seconds tick, or -1 to hide it.
-    private function drawRing(dc as Dc, second as Number) as Void {
-        var lit = _litTicks;
-        var t = _ringLit;
-
-        dc.setPenWidth(2);
-        dc.setColor(_colors[Config.PART_ACCENT], Graphics.COLOR_TRANSPARENT);
-        for (var k = 0; k < lit * 4; k += 4) {
-            dc.drawLine(t[k], t[k + 1], t[k + 2], t[k + 3]);
+    //! The date in large bold letters.  In 12 h mode AM or PM sits above it
+    //! in the same lettering: there is no room for it on the date line.
+    private function drawDate(dc as Dc) as Void {
+        dc.setColor(_colors[Config.PART_DATE], Graphics.COLOR_TRANSPARENT);
+        dc.drawText(SCREEN_MID, DATE_Y, _fontDate, _dateText, Graphics.TEXT_JUSTIFY_CENTER);
+        if (_ampm.length() > 0) {
+            dc.drawText(SCREEN_MID, AMPM_Y, _fontDate, _ampm, Graphics.TEXT_JUSTIFY_CENTER);
         }
-
-        t = _ringHour;
-        dc.setColor(_colors[Config.PART_RING], Graphics.COLOR_TRANSPARENT);
-        for (var k = ((lit + 4) / 5) * 4; k < 48; k += 4) {
-            dc.drawLine(t[k], t[k + 1], t[k + 2], t[k + 3]);
-        }
-
-        if (second >= 0) {
-            t = _ringSecond;
-            var k = second * 4;
-            dc.setPenWidth(4);
-            dc.setColor(_colors[Config.PART_HOURS], Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(t[k], t[k + 1], t[k + 2], t[k + 3]);
-        }
-        dc.setPenWidth(1);
     }
 
     // ---------------------------------------------------------------------
@@ -462,20 +403,21 @@ class ApogeeView extends WatchUi.WatchFace {
         var minutes = clock.min.format("%02d");
 
         // Each numeral sits in a fixed-width cell so the colon never shifts.
-        var width = (hours.length() + 2) * TIME_DIGIT_STEP + TIME_COLON_STEP - TIME_GAP;
+        // The colon is tucked in closer than the numerals are to each other.
+        var width = (hours.length() + 2) * TIME_DIGIT_STEP - 2 * TIME_DIGIT_GAP + 2 * TIME_COLON_PAD + TIME_COLON_W;
         var x = SCREEN_MID - width / 2;
         var left = x;
 
         dc.setColor(_colors[Config.PART_HOURS], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, TIME_Y, _fontTime, hours, Graphics.TEXT_JUSTIFY_LEFT);
-        x += hours.length() * TIME_DIGIT_STEP;
+        x += hours.length() * TIME_DIGIT_STEP - TIME_DIGIT_GAP + TIME_COLON_PAD;
         var colonX = x;
 
         if (!_awake || clock.sec % 2 == 0) {
             dc.setColor(_colors[Config.PART_ACCENT], Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, TIME_Y, _fontTime, ":", Graphics.TEXT_JUSTIFY_LEFT);
         }
-        x += TIME_COLON_STEP;
+        x += TIME_COLON_W + TIME_COLON_PAD;
 
         dc.setColor(_colors[Config.PART_MINUTES], Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, TIME_Y, _fontTime, minutes, Graphics.TEXT_JUSTIFY_LEFT);

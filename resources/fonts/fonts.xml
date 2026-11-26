@@ -7,5 +7,5 @@
     <font id="FontDataSquare" filename="apogee_data_square.fnt" antialias="false"/>
     <!-- lettering -->
     <font id="FontLabel" filename="apogee_label.fnt" antialias="false"/>
-    <font id="FontLabelBold" filename="apogee_label_bold.fnt" antialias="false"/>
+    <font id="FontDate" filename="apogee_date.fnt" antialias="false"/>
 </fonts>

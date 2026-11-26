@@ -9,18 +9,19 @@ There are two numeral styles, switchable in the face's settings:
 
   * VHS      Drawn by hand on a coarse 8 x 14 grid, like the character
              generator of a video recorder.  Used as-is for the small data
-             values and blown up 4x, blocks and all, for the time.
+             values and blown up 5x, blocks and all, for the time.
   * Squared  Built from seven straight strokes, then every outer corner is
              rounded and every inner corner left crisp: condensed, monoline,
              space-age display type.
 
-Labels use a hand-drawn 5x7 pixel alphabet.
+Labels use a hand-drawn 5x7 pixel alphabet; the date uses a cut of it one
+pixel bolder, blown up 2x.
 
 Outputs (in resources/fonts):
     apogee_time_vhs / apogee_data_vhs          VHS numerals, large and small
     apogee_time_square / apogee_data_square    squared numerals, large and small
     apogee_label                               small caps, digits, punctuation, icons
-    apogee_label_bold                          same alphabet, one pixel heavier (date)
+    apogee_date                                that alphabet one pixel bolder, at 2x (date, AM/PM)
 
 Usage:  python3 tools/make_fonts.py            (needs Pillow: pip install pillow)
 """
@@ -38,20 +39,27 @@ SS = 8  # supersampling factor used while rounding corners
 # --------------------------------------------------------------------------
 # Both styles must share the same footprint, because the layout in
 # source/ApogeeView.mc is the same for both:
-#   time numerals 32 x 56 with a 6 px gap, colon 8 px wide
+#   time numerals 40 x 70 with a 6 px gap, colon 10 px wide
 #   data numerals  8 x 14 with a 2 px gap
 #
 # Squared style: w/h = glyph size in px, t = stroke thickness, r = outer
 # corner radius, gap = space between glyphs.  (h - t) must be even so the
 # middle bar centres.
-TIME_SQUARE = dict(w=32, h=56, t=8, r=7, gap=6)
+TIME_SQUARE = dict(w=40, h=70, t=10, r=9, gap=6)
 DATA_SQUARE = dict(w=8, h=14, t=2, r=2, gap=2)
 
 # VHS style: the art below is 8 x 14 cells; the time shows each cell as a
 # VHS_SCALE x VHS_SCALE block of pixels.
-VHS_SCALE = 4
+VHS_SCALE = 5
 TIME_GAP = 6
 DATA_GAP = 2
+
+# Date line: the label alphabet made one pixel bolder, then every pixel drawn
+# DATE_SCALE x DATE_SCALE.  Only the characters a date (or AM/PM) can contain
+# are included, to keep it small.
+DATE_SCALE = 2
+DATE_GAP = 2
+DATE_CHARS = "SUNMONTUEWEDTHUFRISATJANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC0123456789 "
 
 
 # --------------------------------------------------------------------------
@@ -612,9 +620,11 @@ def build():
         label_glyphs.append((c, from_art(art)))
     fonts["apogee_label"] = write_font("apogee_label", label_glyphs, 1, 7)
 
-    # A heavier cut of the same alphabet, used for the date line.
-    bold_glyphs = [(c, embolden(g)) for c, g in label_glyphs if c not in "<>*^~{|"]
-    fonts["apogee_label_bold"] = write_font("apogee_label_bold", bold_glyphs, 1, 7)
+    # A heavier cut of the same alphabet at 2x for the date line, so it reads
+    # at a glance.
+    wanted = set(DATE_CHARS)
+    date_glyphs = [(c, scale(embolden(g), DATE_SCALE)) for c, g in label_glyphs if c in wanted]
+    fonts["apogee_date"] = write_font("apogee_date", date_glyphs, DATE_GAP, 7 * DATE_SCALE)
     return fonts
 
 

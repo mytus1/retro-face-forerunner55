@@ -30,8 +30,8 @@ module Data {
         FIELD_RESTING_HR
     }
 
-    //! What the outer ring and bottom bar can show.  The numbers match
-    //! settings.xml.  The last two are for the bottom bar only.
+    //! What the bottom bar can show: a gauge (or nothing), the heart-rate
+    //! trace or status icons.  The numbers match BarMode in settings.xml.
     enum {
         GAUGE_OFF,
         GAUGE_STEPS,

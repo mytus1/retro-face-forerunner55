@@ -20,7 +20,6 @@
         <property id="ColorValues" type="number">1</property>
         <property id="ColorLabels" type="number">3</property>
         <property id="ColorLines" type="number">3</property>
-        <property id="ColorRing" type="number">1</property>
         <property id="ColorAccent" type="number">3</property>
         <property id="FieldTopLeft" type="number">1</property>
         <property id="FieldTopCenter" type="number">4</property>
@@ -28,9 +27,7 @@
         <property id="FieldBottomLeft" type="number">8</property>
         <property id="FieldBottomCenter" type="number">2</property>
         <property id="FieldBottomRight" type="number">3</property>
-        <property id="RingMode" type="number">1</property>
         <property id="BarMode" type="number">4</property>
-        <property id="ShowSeconds" type="boolean">true</property>
         <property id="Scanlines" type="boolean">false</property>
     </properties>
 
@@ -129,18 +126,6 @@
             </settingConfig>
         </setting>
         <setting propertyKey="@Properties.ColorLines" title="@Strings.PhoneColorLines">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.Black</listEntry>
-                <listEntry value="1">@Strings.White</listEntry>
-                <listEntry value="2">@Strings.Red</listEntry>
-                <listEntry value="3">@Strings.Yellow</listEntry>
-                <listEntry value="4">@Strings.Green</listEntry>
-                <listEntry value="5">@Strings.Cyan</listEntry>
-                <listEntry value="6">@Strings.Blue</listEntry>
-                <listEntry value="7">@Strings.Magenta</listEntry>
-            </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.ColorRing" title="@Strings.PhoneColorRing">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.Black</listEntry>
                 <listEntry value="1">@Strings.White</listEntry>
@@ -278,14 +263,6 @@
                 <listEntry value="14">@Strings.FieldRestingHr</listEntry>
             </settingConfig>
         </setting>
-        <setting propertyKey="@Properties.RingMode" title="@Strings.PhoneRing">
-            <settingConfig type="list">
-                <listEntry value="0">@Strings.GaugeOff</listEntry>
-                <listEntry value="1">@Strings.GaugeSteps</listEntry>
-                <listEntry value="2">@Strings.GaugeBattery</listEntry>
-                <listEntry value="3">@Strings.GaugeActive</listEntry>
-            </settingConfig>
-        </setting>
         <setting propertyKey="@Properties.BarMode" title="@Strings.PhoneBar">
             <settingConfig type="list">
                 <listEntry value="0">@Strings.GaugeOff</listEntry>
@@ -295,9 +272,6 @@
                 <listEntry value="4">@Strings.BarHeartTrace</listEntry>
                 <listEntry value="5">@Strings.BarStatus</listEntry>
             </settingConfig>
-        </setting>
-        <setting propertyKey="@Properties.ShowSeconds" title="@Strings.PhoneSeconds">
-            <settingConfig type="boolean"/>
         </setting>
         <setting propertyKey="@Properties.Scanlines" title="@Strings.PhoneScan">
             <settingConfig type="boolean"/>

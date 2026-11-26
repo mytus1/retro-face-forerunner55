@@ -9,9 +9,7 @@
     <string id="FieldsTitle">Data fields</string>
     <string id="FieldsMenuTitle">Fields</string>
     <string id="FieldTitle">Field</string>
-    <string id="RingTitle">Outer ring</string>
     <string id="BarTitle">Bottom bar</string>
-    <string id="SecondsTitle">Seconds tick</string>
     <string id="ScanTitle">Scanlines</string>
 
     <!-- Phone settings screen (room for longer wording) -->
@@ -24,17 +22,14 @@
     <string id="PhoneColorValues">Custom colour: data values</string>
     <string id="PhoneColorLabels">Custom colour: data labels</string>
     <string id="PhoneColorLines">Custom colour: divider lines</string>
-    <string id="PhoneColorRing">Custom colour: ring ticks</string>
-    <string id="PhoneColorAccent">Custom colour: accent (colon, lit ring, bar)</string>
+    <string id="PhoneColorAccent">Custom colour: accent (colon, heart trace, bar)</string>
     <string id="PhoneFieldTopLeft">Data field: top left</string>
     <string id="PhoneFieldTopCenter">Data field: top middle</string>
     <string id="PhoneFieldTopRight">Data field: top right</string>
     <string id="PhoneFieldBottomLeft">Data field: bottom left</string>
     <string id="PhoneFieldBottomCenter">Data field: bottom middle</string>
     <string id="PhoneFieldBottomRight">Data field: bottom right</string>
-    <string id="PhoneRing">Outer ring shows</string>
     <string id="PhoneBar">Bottom bar shows</string>
-    <string id="PhoneSeconds">Seconds tick on the ring when the watch is awake</string>
     <string id="PhoneScan">CRT scanlines through the time</string>
 
     <!-- Numeral styles -->
@@ -62,7 +57,6 @@
     <string id="ColorValues">Data values</string>
     <string id="ColorLabels">Data labels</string>
     <string id="ColorLines">Lines</string>
-    <string id="ColorRing">Ring ticks</string>
     <string id="ColorAccent">Accent</string>
 
     <!-- The eight colours the Forerunner 55 display can show -->

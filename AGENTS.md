@@ -15,7 +15,22 @@ recolour individual parts of the face easily.
 
 Working and feature-complete for a first version.
 
-Verified in Garmin's simulator (SDK 9.3.0, device `fr55`, CIQ 3.4.2):
+**27 Nov 2026 - bigger layout.** At the owner's request the outer ring
+(gauge ticks, hour marks) and the wrist-raise seconds tick were removed - the
+owner did not find the ring useful and wanted the space - and everything was
+re-laid out to fill the screen: the clock went from 4x to 5x (40 x 70
+numerals, 188 px wide), and the date is now the bold label cut drawn at 2x
+(the owner tried the regular cut at 2x and preferred the bold one). In 12 h
+mode AM/PM sits centred above the date, in the same lettering, because the
+widest date ("WED 30 SEP", 130 px) only just fits its row. The `RingMode`,
+`ShowSeconds` and `ColorRing` settings are gone; themes have eight parts.
+Re-verified in the simulator: both numeral styles, 12 h and 24 h, widest
+values, all three bottom-bar modes, low battery, every icon, the on-watch
+menu (incl. a custom colour). Memory 36.2 KB. Nearest pixels to the round
+edge: the rule ends (2 px) and the date/time corners (2.5-3 px).
+**`dist/` still holds the old ring layout** - see Building.
+
+Verified in Garmin's simulator before that change (SDK 9.3.0, device `fr55`, CIQ 3.4.2):
 
 - compiles with no warnings at the strictest type-check level (`-l 3`)
 - all ten themes render in the six-field layout, in both numeral styles
@@ -23,7 +38,7 @@ Verified in Garmin's simulator (SDK 9.3.0, device `fr55`, CIQ 3.4.2):
   icon row with every icon forced on, and the older gauges
 - every data field type renders with live simulator data (weather fields that
   need a location show "--" there, as designed)
-- the widest values each column can receive stay clear of the tick ring
+- the widest values each column can receive stay clear of the round edge
 - low battery (forced to 9%): red Battery value, red battery icon beside the
   trace, and leading the status icon row
 - 24 h and 12 h modes; empty field slots; status icons
@@ -51,7 +66,12 @@ exercised after a Connect IQ Store upload, so they are untested.
   clock, the seconds tick and the blinking colon. Keep new features on the
   right side of that line.
 - Weather is only read when a weather field is shown, at most every 10 min.
-- Ring tick end points are precomputed into ByteArrays; no trig per frame.
+  `Weather.getCurrentConditions()` is the watch's cached report, which
+  Garmin Connect on the phone fetches from Garmin's weather service for the
+  phone's location and pushes over Bluetooth when it decides to (users report
+  hourly to every few hours; the face cannot trigger it). So it will often
+  differ from Apple Weather. The report carries `observationTime` if a
+  staleness hint is ever wanted.
 - `Data.HeartTrace` keeps running per-column totals for the bottom-bar trace
   (54 columns x 5 min). Each update shifts columns and reads only readings
   newer than the last one counted - about five. The whole window is read once,
@@ -60,10 +80,10 @@ exercised after a Connect IQ Store upload, so they are untested.
 - Settings are only re-read in `onShow` if `Config.changed` is set (any
   `Config.setValue` sets it); caches are only discarded when the setting they
   depend on changed. Phone changes arrive via `onSettingsChanged`.
-- `_awake` starts false so a face started in low-power mode cannot freeze the
-  seconds tick or hide the colon for a minute.
+- `_awake` starts false so a face started in low-power mode cannot hide the
+  colon for a minute.
 - Menu name lists are functions (built while the menu is open), and themes are
-  9-letter strings, to keep permanent memory down.
+  8-letter strings, to keep permanent memory down.
 - Warnings use `warningColor()`: red, unless the background is red.
 
 ## Performance notes (measured in the simulator, 17 Nov 2026)
@@ -78,7 +98,7 @@ happens once.
 | heart trace, per update           | ~3.7 ms, every minute      | ~0.05 ms, every 5 min (one full read at start-up, ~7 ms) |
 | full draw, each second while awake | ~1.4 ms                   | ~0.65 ms |
 | data reading and formatting       | every redraw               | once a minute + once per wrist raise (~0.2 ms) |
-| ring                              | ~0.15 ms                   | ~0.05 ms |
+| ring (since removed)              | ~0.15 ms                   | ~0.05 ms |
 | trace drawing                     | ~0.7 ms                    | ~0.35 ms |
 
 The efficiency pass produced pixel-identical output (checked by image diff).
@@ -104,11 +124,12 @@ From the SDK's `fr55/compiler.json`:
 - Fonts are **generated**, never hand-edited: change `tools/make_fonts.py`,
   run it, commit the regenerated files in `resources/fonts`. There are two
   numeral styles (setting `NumeralStyle`): *VHS* is hand-drawn on an 8 x 14
-  grid and used at 1x for data values and 4x for the time; *Squared* is built
+  grid and used at 1x for data values and 5x for the time; *Squared* is built
   from seven strokes with rounded outer corners. Both must keep the same
-  footprint (time 32 x 56 with a 6 px gap, data 8 x 14 with a 2 px gap) because
-  the layout is shared. Labels are a hand-drawn 5x7 alphabet (plus a
-  one-pixel-bolder cut used for the date).
+  footprint (time 40 x 70 with a 6 px gap and a 10 px colon, data 8 x 14 with
+  a 2 px gap) because the layout is shared. Labels are a hand-drawn 5x7
+  alphabet; the date and AM/PM use a one-pixel-bolder cut of it drawn at 2x
+  (`apogee_date`, only the characters a date needs).
 - Six fields in two rows of three. The outer columns are hemmed in by the
   round edge: labels there must be **5 characters or fewer** and values no
   wider than four numerals (42 px); `Data.count()` abbreviates 12431 to
@@ -118,6 +139,9 @@ From the SDK's `fr55/compiler.json`:
   when moving anything outward.
 - The owner did not want a notification count on the face by default; it is
   still offered as a field option.
+- The owner does not want the outer ring back (removed Nov 2026 for space).
+  The time and its rules now reach within 2-3 px of the edge, so nothing can
+  go round the rim without shrinking them again.
 - The lists in `Settings.mc`, `strings.xml` and `settings.xml` are parallel:
   an option's position in each must match its stored number (and the enums in
   `Data.mc` / theme rows in `Config.mc`).
@@ -145,7 +169,13 @@ CIQ_SDK=/path/to/connectiq-sdk CIQ_KEY=/path/to/developer_key.der tools/build.sh
 app, so `dist/Apogee-beta.iq` is the file that matters most to them.
 
 The first writes `bin/Apogee.prg`, the second `bin/Apogee.iq`. Copy them to
-`dist/` when cutting a release. The developer key is deliberately **not** in
+`dist/` when cutting a release.
+
+**`dist/` is stale (27 Nov 2026):** it still holds the ring layout, signed
+with the owner's original key. The machine the bigger layout was made on only
+has a new local key (`~/.Garmin/ConnectIQ/developer_key.der`), fine for the
+simulator and USB side-loading but **not** for updating the beta listing.
+Rebuild `dist/` (all three files) with the original key. The developer key is deliberately **not** in
 the repository (see `.gitignore`); the owner holds the one that signed the
 committed `dist/` files. Any key works for side-loading, but store updates
 must be signed with the same key as the original upload.
@@ -169,15 +199,52 @@ must be signed with the same key as the original upload.
    get the defaults back. *Settings → Trigger App Settings* opens the
    on-watch menu.
 
+### CachyOS / Arch setup that worked (27 Nov 2026, no root needed)
+
+1. SDK 9.3.0 from the public `sdks.json` list, unzipped into
+   `~/.Garmin/ConnectIQ/Sdks/` (the SDK Manager adopts it as current).
+2. Java: the distro's `jre21-openjdk-headless` package unpacked into
+   `~/.local/opt/jre21` (not on PATH - prepend `~/.local/opt/jre21/bin`).
+3. Arch no longer ships WebKitGTK 4.0 / libsoup 2.4, which both the simulator
+   and the SDK Manager link against. Neither calls libsoup directly and every
+   WebKit function they use exists in 4.1, so `~/.Garmin/ConnectIQ/compat-libs`
+   holds symlinks `libwebkit2gtk-4.0.so.37`, `libjavascriptcoregtk-4.0.so.18`
+   and `libsoup-2.4.so.1` pointing at the 4.1 / libsoup3 libraries, put on
+   `LD_LIBRARY_PATH` by wrappers: the SDK's `bin/simulator` is now a script
+   that runs the real binary, renamed `bin/simulator.bin`, and
+   `~/.local/bin/connectiq-sdk-manager` runs Garmin's official SDK Manager
+   zip from `~/.local/opt`. (The AUR `connectiq-sdk-manager` package does the
+   same with patchelf.) Device files came through the SDK Manager after
+   signing in.
+4. The simulator bundles its own FreeType; hinted TrueType UI text makes the
+   system FreeType call into it and segfault (`TT_New_Context`). The wrapper
+   sets `FONTCONFIG_FILE` to `compat-libs/fonts.conf`, which turns hinting off.
+5. Screenshots without windows on the desktop: `dbus-run-session --
+   kwin_wayland --virtual --socket apogee-sim`, a rootful
+   `Xwayland :97 -geometry 860x660` inside it, the simulator on `:97` with
+   `GDK_BACKEND=x11`, `import -display :97 -window root`. The simulator draws
+   the device 1:1 there; the 208 x 208 display is at (95, 180) of the grab.
+   python-xlib's XTEST drives it (watch DOWN button at (56, 367), START at
+   (345, 201), BACK at (345, 367); *Settings -> Trigger App Settings* is the
+   last item of the simulator's Settings menu - press Up to wrap to it).
+
 The images in `docs/` are real simulator screenshots with the clock and
-activity numbers temporarily hard-coded in a throwaway copy of the source.
+activity numbers temporarily hard-coded in a throwaway copy of the source
+(theme and numeral style set through the property defaults), redone 27 Nov
+2026 for the bigger layout. Each 208 px screen is enlarged with
+nearest-neighbour (3x for `preview.png`, 2x for the others) inside a drawn
+bezel: background (16,17,20), 2 px black edge, 9 px bezel (38,40,44), 2 px rim
+(70,73,80), all in screen pixels; labels in DejaVu Sans Condensed Bold,
+(170,174,182). The simulator outlines its screen with an anti-aliased circle;
+paint those off-palette edge pixels with the face's background colour.
 
 ## Ideas not done
 
 - Always-on seconds via `onPartialUpdate` (deliberately skipped: battery).
 - A 'PLAY >' style VHS tag was offered as a toggle and not chosen. Scanlines
-  (setting `Scanlines`, off by default), corner brackets, a blinking colon while awake and a
-  ring without minute dots were chosen and are in.
+  (setting `Scanlines`, off by default), corner brackets and a blinking colon
+  while awake were chosen and are in. (A ring without minute dots was in too,
+  until the ring was removed.)
 - More data fields: alarms, do-not-disturb (glyphs `^` and `~` already exist
   in the label font), second time zone, humidity, feels-like temperature.
   Body battery and stress are not exposed to Connect IQ on this watch.

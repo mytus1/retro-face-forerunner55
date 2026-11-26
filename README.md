@@ -4,7 +4,8 @@ A retro-futuristic digital watch face for the **Garmin Forerunner 55**.
 
 ![Apogee on a Forerunner 55](docs/preview.png)
 
-A big video-recorder clock, six data fields, two gauges, and nothing else.
+A big video-recorder clock, a big date, six data fields, a bottom bar, and
+nothing else - sized to fill the whole round screen.
 Every part of it can be recoloured, either from a list of themes or one piece
 at a time.
 
@@ -19,13 +20,13 @@ The numerals come in two styles you can switch between on the watch: **VHS**
 ## What's on the face
 
 ```
-           . ' | ' .            outer ring   60 ticks; the lit ones show progress to your step goal
-          MON 16 NOV            date
+              PM                AM or PM, only when the watch is set to 12 h
+          MON 16 NOV            date, in large bold letters
       STEPS |  KM  | KCAL
        8421 | 6.47 | 1840       three data fields
-     ----------------------
+   [--------------------------]
             13:37               time (follows the watch's 12/24 h setting)
-     ----------------------
+   [--------------------------]
         17° |  62  | 76%        three more data fields
        TEMP | BPM  | BATT
          _/\__/\_.             bottom bar   your heart rate over the last 4½ hours
@@ -63,12 +64,6 @@ The numerals come in two styles you can switch between on the watch: **VHS**
   *Customize → Scanlines*.
 - **Blinking colon** – for the few seconds after you raise your wrist, the
   colon blinks once a second like a tape deck's clock.
-- **Outer ring** – twelve hour marks, plus a lit tick for every 1/60th of
-  progress. Shows step goal by default; can also show battery, weekly
-  intensity-minute goal, or nothing.
-- **Seconds tick** – for the few seconds after you raise your wrist, a bright
-  tick runs round the ring. (The watch only redraws once a minute the rest of
-  the time, which is what keeps the battery life.)
 - **Side icons** – when the bottom bar shows a trace or gauge, a small icon
   appears left of it if the phone connection drops, and right of it when you
   have unread notifications.
@@ -142,11 +137,9 @@ Hold **UP** → **Watch Face** → highlight **Apogee** → **START** →
 | -------------- | --------------------------------------------------------------------- |
 | **Theme**      | Pick one of the ten built-in colour schemes, or *Custom*.             |
 | **Numerals**   | Switch the numeral style between *VHS* and *Squared*.                 |
-| **Colours**    | Set the colour of one part: background, hours, minutes, date, data values, data labels, lines, ring ticks, accent. |
+| **Colours**    | Set the colour of one part: background, hours, minutes, date, data values, data labels, lines, accent. |
 | **Data fields**| Choose what each of the six fields shows.                             |
-| **Outer ring** | Choose what the ring measures.                                        |
 | **Bottom bar** | Heart trace, status icons, or a gauge (step goal, battery, intensity goal). |
-| **Seconds tick** | Turn the wrist-raise seconds tick on or off.                        |
 | **Scanlines**  | Turn the CRT scanlines through the time on or off.                    |
 
 Changing a single colour while a theme is active copies that theme into
@@ -169,7 +162,7 @@ Everything is plain text and commented. The usual places to tinker:
 | I want to…                                   | Edit                                                    |
 | -------------------------------------------- | ------------------------------------------------------- |
 | change a built-in theme, or add one          | `THEMES` in [`source/Config.mc`](source/Config.mc)      |
-| change the default theme, fields or gauges   | `<properties>` in [`resources/settings/settings.xml`](resources/settings/settings.xml) |
+| change the default theme, fields or bar       | `<properties>` in [`resources/settings/settings.xml`](resources/settings/settings.xml) |
 | move things around on screen                 | the constants at the top of [`source/ApogeeView.mc`](source/ApogeeView.mc) |
 | add a new kind of data field                 | [`source/Data.mc`](source/Data.mc) (plus its name in `strings.xml`, `settings.xml`, `Settings.mc`) |
 | redraw a VHS numeral                         | the `VHS` table in [`tools/make_fonts.py`](tools/make_fonts.py), then re-run it |

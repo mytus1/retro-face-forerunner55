@@ -11,11 +11,9 @@ import Toybox.WatchUi;
 //   Apogee
 //   +- Theme         -> list of themes
 //   +- Numerals      -> VHS or Squared
-//   +- Colours       -> nine parts -> list of the 8 colours
+//   +- Colours       -> eight parts -> list of the 8 colours
 //   +- Data fields   -> six positions -> list of field types
-//   +- Outer ring    -> list of gauges
 //   +- Bottom bar    -> heart trace, status icons or a gauge
-//   +- Seconds tick  (on/off)
 //   +- Scanlines     (on/off)
 // -------------------------------------------------------------------------
 
@@ -60,7 +58,6 @@ function partNames() as Array<ResourceId> {
         Rez.Strings.ColorValues,
         Rez.Strings.ColorLabels,
         Rez.Strings.ColorLines,
-        Rez.Strings.ColorRing,
         Rez.Strings.ColorAccent
     ] as Array<ResourceId>;
 }
@@ -115,20 +112,11 @@ function fieldNames() as Array<ResourceId> {
     ] as Array<ResourceId>;
 }
 
-function gaugeNames() as Array<ResourceId> {
-    return [
-        Rez.Strings.GaugeOff,
-        Rez.Strings.GaugeSteps,
-        Rez.Strings.GaugeBattery,
-        Rez.Strings.GaugeActive
-    ] as Array<ResourceId>;
-}
-
 // The "Theme" row of the top-level menu, kept so its sub-label can be switched
 // to "Custom" when a colour is edited further down.
 var gThemeItem as WatchUi.MenuItem? = null;
 
-// The bottom bar has two extra choices on top of the gauges.
+// The bottom bar: a gauge (or nothing), the heart-rate trace, or status icons.
 function barNames() as Array<ResourceId> {
     return [
         Rez.Strings.GaugeOff,
@@ -155,9 +143,7 @@ class SettingsMenu extends WatchUi.Menu2 {
         addItem(new WatchUi.MenuItem(Rez.Strings.StyleTitle, nameAt(styleNames(), Config.getNumber("NumeralStyle", 0)), :style, null));
         addItem(new WatchUi.MenuItem(Rez.Strings.ColorsTitle, null, :colors, null));
         addItem(new WatchUi.MenuItem(Rez.Strings.FieldsTitle, null, :fields, null));
-        addItem(new WatchUi.MenuItem(Rez.Strings.RingTitle, nameAt(gaugeNames(), Config.getNumber("RingMode", 1)), :ring, null));
         addItem(new WatchUi.MenuItem(Rez.Strings.BarTitle, nameAt(barNames(), Config.getNumber("BarMode", 4)), :bar, null));
-        addItem(new WatchUi.ToggleMenuItem(Rez.Strings.SecondsTitle, null, :seconds, Config.getBool("ShowSeconds", true), null));
         addItem(new WatchUi.ToggleMenuItem(Rez.Strings.ScanTitle, null, :scan, Config.getBool("Scanlines", false), null));
     }
 }
@@ -183,14 +169,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :style) {
             var names = styleNames();
             pushChoice(Rez.Strings.StyleTitle, names, Config.getNumber("NumeralStyle", 0), new ChoiceDelegate("NumeralStyle", -1, names, item));
-        } else if (id == :ring) {
-            var names = gaugeNames();
-            pushChoice(Rez.Strings.RingTitle, names, Config.getNumber("RingMode", 1), new ChoiceDelegate("RingMode", -1, names, item));
         } else if (id == :bar) {
             var names = barNames();
             pushChoice(Rez.Strings.BarTitle, names, Config.getNumber("BarMode", 4), new ChoiceDelegate("BarMode", -1, names, item));
-        } else if (id == :seconds) {
-            Config.setValue("ShowSeconds", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :scan) {
             Config.setValue("Scanlines", (item as WatchUi.ToggleMenuItem).isEnabled());
         } else if (id == :colors) {
